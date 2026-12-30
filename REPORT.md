@@ -1,35 +1,42 @@
-# t-4d78bbd4 — fizbuz implementation report
+# t-64fe91a5 — fizbuz interactive quiz mode report
 
 ## Summary
-Implemented `fizbuz`, a lightweight CPU-only FizzBuzz game using Python standard
-library only. No external dependencies, GPU, container/cloud provisioning, or
-RunPod setup were added.
+Added an interactive quiz mode to the existing `fizbuz` package using the Python
+standard library only. Pure quiz logic lives in `fizbuz/core.py`; all prompts
+and I/O remain in `fizbuz/cli.py`. Existing range and lookup-style interactive
+modes and tests are unchanged.
 
-## Files added
-- `fizbuz/core.py` — pure rule function `fizzbuzz_value(number)` and sequence helper.
-- `fizbuz/cli.py` — CLI with range mode (`--start`/`--end`), interactive mode (`-i`/`--interactive`), `--help`, and graceful invalid-input handling.
-- `fizbuz/__main__.py` — enables `python3 -m fizbuz`.
-- `fizbuz/__init__.py` — package exports.
-- `tests/test_core.py` — unittest tests for multiples of 3, 5, 15, plain numbers, 0, 1, negatives, sequences.
-- `tests/test_cli.py` — unittest tests for default/custom ranges, invalid range handling, interactive mode with valid/invalid input, EOF handling, and `--help` subprocess smoke test.
-- `README.md` — run/play and test instructions.
-- `.gitignore` — ignores Python bytecode.
+## Changes
+- `fizbuz/core.py`:
+  - `expected_answer(number)` / `parse_answer(text)` / `is_correct_answer(number, answer)`.
+  - `generate_quiz_numbers(rounds, seed=None, low=1, high=100)` for bounded,
+    seedable random questions.
+  - `QuizState` dataclass tracking rounds, current question, score, invalid-input
+    handling, and `summary()`.
+- `fizbuz/cli.py`:
+  - Added `-q`/`--quiz`, `--rounds` (default 10), and optional `--seed`.
+  - `run_quiz(...)` prompts each round, accepts `Fizz`/`Buzz`/`FizzBuzz`/number
+    (case-insensitive), increments score on correct answers, reveals the correct
+    answer on mistakes, re-prompts on invalid input, exits cleanly on `q`/`quit`
+    or EOF, and prints a final score summary.
+  - Rejects negative `--rounds` with exit code 2.
+- `fizbuz/__init__.py`: exports new quiz helpers.
+- `tests/test_quiz.py`: covers core answer parsing/validation, seeded question
+  generation, score tracking, invalid input, correct/incorrect rounds, EOF, q,
+  default rounds, reproducibility, negative rounds, and help output.
+- `README.md`: documents how to play quiz mode and run the tests.
 
-## Verification (local CPU)
+## Verification
 ```
 $ python3 -m unittest discover -s tests -v
-Ran 15 tests in 0.035s
+Ran 30 tests in 0.034s
 OK
 
-$ python3 -m fizbuz --start 1 --end 15
-1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz
-
-$ printf '3\nabc\n15\nq\n' | python3 -m fizbuz --interactive
-fizbuz interactive mode. Enter an integer, or 'q' to quit.
-> Fizz
-> Invalid input: 'abc' is not an integer. Try again.
-> FizzBuzz
-> Goodbye!
+$ printf '1\nq\n' | python3 -m fizbuz --quiz --rounds 2 --seed 1
+fizbuz quiz mode. 2 round(s). Answer Fizz, Buzz, FizzBuzz, or the number. Enter 'q' to quit.
+Round 1/2: 18 > Wrong! The correct answer is Fizz.
+Round 2/2: 73 > Quiz ended early.
+Final score: 0/2
 ```
 
-All checks completed locally in under a second.
+All checks completed locally with no GPU/cloud/external dependencies.

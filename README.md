@@ -24,6 +24,19 @@ exit:
 python3 -m fizbuz --interactive
 ```
 
+Quiz mode — get a bounded number of random numbers and answer with `Fizz`,
+`Buzz`, `FizzBuzz`, or the number itself. Correct answers add to your score,
+wrong answers reveal the correct answer, invalid input is re-prompted, and
+`q`/`quit` or end-of-input exits early with a score summary. Use `--rounds`
+(default 10) to choose the number of rounds and `--seed` for reproducible
+questions:
+
+```bash
+python3 -m fizbuz --quiz
+python3 -m fizbuz --quiz --rounds 5 --seed 42
+python3 -m fizbuz -q --rounds 3
+```
+
 Show usage:
 
 ```bash
